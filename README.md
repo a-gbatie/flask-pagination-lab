@@ -1,122 +1,162 @@
 # Lab: Flask Pagination
 
-## Introduction
+## Overview
 
-In this lab, you'll add server-side pagination to an existing Flask API endpoint. Right now, your API returns all books when a client makes a request to /books. That’s fine with 10 entries, but in production systems, this approach can slow down your app and flood the frontend with too much data.
+This lab implements server-side pagination in a Flask REST API. The existing `/books` endpoint is refactored to return a subset of database records instead of retrieving every book at once.
 
-Your goal is to refactor the endpoint to:
+## Learning Objectives
 
-* Accept `?page` and `?per_page` query parameters
-* Return only a subset of records
-* Include metadata (like total, page, total_pages) in the response
+- Implement server-side pagination using Flask-SQLAlchemy.
+- Retrieve URL query parameters using `request.args`.
+- Use the `.paginate()` method to limit database results.
+- Serialize collections using Marshmallow.
+- Return structured JSON responses with pagination metadata.
+- Verify API functionality using pytest.
 
-This mirrors the structure used by APIs across the web from Shopify to Reddit to GitHub.
+## Technologies Used
 
-## Tools & Resources
+- Python
+- Flask
+- Flask-RESTful
+- Flask-SQLAlchemy
+- Flask-Migrate
+- Marshmallow
+- SQLite
+- Pytest
+- Pipenv
 
-- [GitHub Repo](https://github.com/learn-co-curriculum/flask-pagination-lab)
-- [Flask SQLAlchemy Docs - paginate](https://flask-sqlalchemy.readthedocs.io/en/stable/pagination/)
+## Installation and Setup
 
-## Set Up
-
-The starter code includes a Flask app and seed data for books.
-
-To get started:
+Clone repository:
 
 ```bash
-pipenv install && pipenv shell
+git clone git@github.com:a-gbatie/flask-pagination-lab.git
+cd flask-pagination-lab
+```
+
+Install dependencies and activate the virtual environment:
+
+```bash
+pipenv install --python 3.10
+pipenv shell
+```
+
+Navigate to the server directory:
+
+```bash
 cd server
+```
+
+Initialize and migrate the database:
+
+```bash
 flask db init
 flask db migrate -m "initial migration"
 flask db upgrade head
+```
+
+If the migrations directory already exists, skip initialization.
+
+Seed the database:
+
+```bash
 python seed.py
+```
+
+Start the Flask server:
+
+```bash
 python app.py
 ```
 
-You can view the API in your browser or using Postman. Test pagination by visiting
-http://localhost:5555/books?page=1&per_page=5.
+The API is available at `http://localhost:5555`.
 
-## Instructions
+## Database Model
 
-### Task 1: Define the Problem
+### Book
 
-Your current /books endpoint returns every book in the database. The frontend team wants this replaced with a paginated response that:
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| id | Integer | Primary key |
+| title | String | Required book title |
+| author | String | Book author |
+| description | String | Book description |
 
-* Uses page and per_page query parameters
-* Returns only the requested chunk of data
-* Includes metadata like the total number of pages
+The `BookSchema` class handles serialization using Marshmallow.
 
-### Task 2: Determine the Design
+## API Endpoint
 
-Backend Requirements:
-* Accept `?page=<int>` and `?per_page=<int>` via `request.args`
-* Use `.paginate()` on your SQLAlchemy query
-* Return a structured JSON response like:
+### GET /books
+
+Returns a paginated collection of books.
+
+#### Query Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| page | Integer | 1 | Requested page number |
+| per_page | Integer | 5 | Number of books per page |
+
+#### Example Request
+
+```http
+GET /books?page=1&per_page=2
+```
+
+#### Example Response
+
+The following response contains illustrative book data:
 
 ```json
 {
   "page": 1,
-  "per_page": 5,
-  "total": 30,
-  "total_pages": 6,
+  "per_page": 2,
+  "total": 10,
+  "total_pages": 5,
   "items": [
-    { "id": 1, "title": "Apple Pie" },
-    // ...
+    {
+      "id": 1,
+      "title": "Example Book One",
+      "author": "Example Author",
+      "description": "A sample book description."
+    },
+    {
+      "id": 2,
+      "title": "Example Book Two",
+      "author": "Example Author",
+      "description": "Another sample book description."
+    }
   ]
 }
 ```
 
-### Task 3: Develop, Test, and Refine the Code
+## Implementation
 
-#### Step 1: Accept Query Parameters
+The `Books` resource uses SQLAlchemy's `.paginate()` method
+to retrieve the requested subset of records.
 
-* page
-* per_page
+Books are ordered by their primary key to ensure consistent
+pagination across requests.
 
-#### Step 2: Use .paginate() in Your Query
+The response includes:
 
-Use the SQLAlchemy `.paginate()` method to get the correct books by the query params.
+- `page`: Current page number.
+- `per_page`: Number of records per page.
+- `total`: Total number of records.
+- `total_pages`: Total number of available pages.
+- `items`: Serialized books on the current page.
 
-#### Step 3: Return a Structured Response
+Out-of-range page requests return an empty items array
+rather than raising a 404 error.
 
-Format response with the proper metadata:
-* page
-* per_page
-* total
-* total_pages
-* items
+## Testing
 
-#### Step 4: Test the Pagination Logic
-
-Test routes in browser or Postman. Run the test suite with:
-```bash
-pytest
-```
-
-#### Step 5: Commit and Push Git History
-
-* Commit and push your code:
+Run the automated test suite from the `server/` directory:
 
 ```bash
-git add .
-git commit -m "final solution"
-git push
+python -m pytest
 ```
 
-* If you created a separate feature branch, remember to open a PR on main and merge.
+## Screenshot of Completed Tests
 
-### Task 4: Document and Maintain
-
-Optional Best Practice documentation steps:
-* Add comments to the code to explain purpose and logic, clarifying intent and functionality of your code to other developers.
-* Update README text to reflect the functionality of the application following https://makeareadme.com. 
-  * Add screenshot of completed work included in Markdown in README.
-* Delete any stale branches on GitHub
-* Remove unnecessary/commented out code
-* If needed, update git ignore to remove sensitive data
-
-## Submit Solution
-
-CodeGrade will use the same test suite as the test suite included.
-
-Once all tests are passing, commit and push your work using `git` to submit to CodeGrade through Canvas.
+![All 5 Automated Tests Passing](image.png)
